@@ -1,4 +1,4 @@
-"""Local OCR. Geometry only, no parser or substitutions."""
+"""Local OCR for code and Russian prose, with optional syntax warnings."""
 import io, string, re
 import os
 import statistics
@@ -294,7 +294,61 @@ def warning(text):
         return 'Не удалось проверить синтаксис Python.'
     return ''
 
+def russian_text(im, initial):
+    """Retry prose without the code alphabet or monospaced layout assumptions."""
+    if re.search(r'(?m)^\s*(?:class |def |async |import |from |@|#|\w+\s*=|[{}])', initial):
+        return None
+    data = io.BytesIO()
+    im.convert('RGB').save(data, 'PNG')
+    try:
+        raw = subprocess.run(
+            ['tesseract', 'stdin', 'stdout', '-l', 'rus+eng', '--psm', '6', 'tsv'],
+            input=data.getvalue(), stdout=subprocess.PIPE, check=True, timeout=10,
+            env=dict(os.environ, OMP_THREAD_LIMIT='1')
+        ).stdout.decode()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None
+    rows = parse(raw)
+    words = [word[-1] for row in rows for word in row]
+    text = ' '.join(words)
+    count = len(re.findall('[А-Яа-яЁё]', text))
+    if count < 4 or count < .55 * sum(c.isalpha() for c in text):
+        return None
+    if re.search(r'(?m)^\s*(?:def |class |import |from |@|#)|[{}=]', '\n'.join(' '.join(t[-1] for t in row) for row in rows)):
+        return None
+
+    # A bullet must recur at the same margin and be small and filled.
+    gray = im.convert('L')
+    markers = []
+    for i, row in enumerate(rows):
+        x, y, w, h, char = row[0]
+        if (len(row) < 2 or len(char) != 1 or char not in '+©®•еe*'
+                or abs(w-h)>1 or h > .65*statistics.median(t[3] for t in row[1:])):
+            continue
+        patch = gray.crop((x,y,x+w,y+h))
+        bg = gray.getpixel((max(0,x-2),y))
+        if sum(n for v,n in enumerate(patch.histogram()) if abs(v-bg)>65) >= .58*w*h:
+            markers.append((i,x))
+    bullets = {i for i,x in markers if sum(abs(x-z)<=2 for _,z in markers)>=2}
+    result = []
+    for i,row in enumerate(rows):
+        tokens = [w[-1] for w in row]
+        if i in bullets:
+            tokens[0] = '•'
+        if i and i not in bullets and row[0][1] - rows[i-1][0][1] > 2.8*max(t[3] for t in row):
+            result.append('')
+        result.append(' '.join(tokens))
+    return '\n'.join(result)
+
+
 def recognize(im, scale=2):
+    initial = recognize_code(im, scale)
+    if re.search('[А-Яа-яЁё]', initial):
+        return initial
+    return russian_text(im, initial) or initial
+
+
+def recognize_code(im, scale=2):
     if im.width*im.height>2000000 or im.height<100 or scale!=2:
         g=prepare(im,scale)
         return layout(parse(tess(g)),g)

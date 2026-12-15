@@ -51,3 +51,14 @@ class CodeSnapTests(unittest.TestCase):
         lines = [row.copy(), row.copy()]
         filter_hints(Image.new("RGB", (90, 30), "orange"), lines)
         self.assertEqual(lines, [row, row])
+
+class ProseTests(unittest.TestCase):
+    def test_russian_without_quotes(self):
+        image = Image.new("RGB", (580, 72), "#101418")
+        font = ImageFont.truetype("DejaVuSans.ttf", 24)
+        ImageDraw.Draw(image).text((12, 12), "Пример текста на русском языке", font=font, fill="white")
+        self.assertEqual(recognize(image).strip(), "Пример текста на русском языке")
+
+    def test_code_stays_on_code_path(self):
+        from engine import russian_text
+        self.assertIsNone(russian_text(None, "def count(items):\n    return len(items)"))

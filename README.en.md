@@ -1,4 +1,4 @@
-# CodeSnap 0.5
+# CodeSnap 0.5.1
 
 Local code OCR for **GNOME Shell 50 on Wayland**. Select code in a video, screenshot or slide and paste the result into your editor. Experimental. [Русская документация](README.md)
 
@@ -19,11 +19,13 @@ Press **Super + Shift + K**, drag across a block on one monitor and paste with *
 
 GNOME Shell passes a PNG to Python through memory. Pillow and Tesseract run locally on CPU. The engine estimates indentation and line spacing from bounding boxes. Python syntax checks use AST parsing without running the captured code. A partial selection can trigger a warning. Clipboard managers may retain the text.
 
-Always verify the output before running it. Quotes, numbers, whitespace and operators can be wrong. Russian support is partial. Large captures can take several seconds. Captures over 10 megapixels are rejected. Mixed monitor scaling is not fully tested.
+Always verify the output before running it. Quotes, numbers, whitespace and operators can be wrong. Russian prose can trigger an additional bilingual OCR pass. Short strings and mixed-language code may still be misread. Large captures can take several seconds. Captures over 10 megapixels are rejected. Mixed monitor scaling is not fully tested.
 
 ## Development and removal
 
 Run `/usr/bin/python3 -m unittest -v` from the project directory. To try OCR without GNOME, run `/usr/bin/python3 engine.py example.png` with your own image. Report issues with a sanitized example, GNOME version and display scale.
+
+To upgrade from 0.5 to 0.5.1, run `bash update.sh` from the updated checkout. Roll back with `bash update.sh rollback` from the same directory.
 
 Run `bash uninstall.sh` to remove the extension. To update, uninstall, run `git pull --ff-only`, then repeat installation and activation.
 
