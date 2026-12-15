@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env*
+schemas/gschemas.compiled
+engine.previous
+*.webp
+*.png
+*.jpg
+*.zip

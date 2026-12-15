@@ -1,0 +1,5 @@
+<schemalist>
+ <schema id="org.gnome.shell.extensions.codesnap" path="/org/gnome/shell/extensions/codesnap/">
+  <key name="codesnap-capture" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;k']</default></key>
+ </schema>
+</schemalist>
