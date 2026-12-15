@@ -348,6 +348,72 @@ def recognize(im, scale=2):
     return russian_text(im, initial) or initial
 
 
+def lower_ell(g, x, y, pitch):
+    """Check for a left flag and a right-only foot on a vertical stem."""
+    p = round(pitch)
+    cell = ImageOps.invert(g.crop((x, y, x+p, y+round(1.55*p))))
+    def bounds(start, end):
+        return cell.crop((0, round(start*p), p, round(end*p))).getbbox()
+    top, mid, foot = bounds(0,.35), bounds(.43,1), bounds(1.15,1.52)
+    return bool(top and mid and foot and mid[2]-mid[0]<.35*p
+                and mid[0]-top[0]>.18*p and foot[2]-mid[2]>.18*p
+                and foot[0]>=mid[0]-.06*p and top[2]<=mid[2]+.1*p)
+
+
+def code_details(base, lines, g):
+    indexes = [i for i,s in enumerate(base) if s.strip()]
+    if len(indexes)!=len(lines):
+        return
+    widths = [w/(len(t)-.32) for line in lines for x,y,w,h,t in line if len(t)>=10]
+    if not widths:
+        return
+    pitch = statistics.median(widths)
+    for i,line in zip(indexes,lines):
+        s = base[i].lstrip()
+        pad = base[i][:-len(s)]
+        x,y,w,h,t = line[0]
+        if len(line)>1 and t=='.' and max(w,h)<.2*pitch and y>line[1][1]+line[1][3]:
+            x,y,w,h,t = line[1]
+            pad = ' '*round((x-line[0][0])/pitch)
+            s = s[1:].lstrip()
+        origin = x+max(-.22*pitch,min(.22*pitch,(w-pitch*len(t))/2))
+        top = min(a[1] for a in line)
+        def pos(j):
+            return round(origin+j*pitch)
+        for match in re.finditer(r'[1lLIU][1lLI](?=[a-z])',s):
+            j=match.start()
+            if any(all(lower_ell(g,pos(k)+delta,top,pitch) for k in (j,j+1)) for delta in (0,-2,2,4)):
+                s=s[:j]+'ll'+s[j+2:]
+        for match in re.finditer(r'(?<=\w) (?=\w)',s):
+            j=match.start()
+            region=ImageOps.invert(g.crop((pos(j),top,pos(j+1),top+round(1.95*pitch))))
+            ink=region.getbbox()
+            if ink and ink[1]>1.47*pitch and ink[2]-ink[0]>.76*pitch and ink[3]-ink[1]<.32*pitch:
+                s=s[:j]+'_'+s[j+1:]
+        # Confirm a one-cell gap when a bracketed value has a separate box.
+        for a,b in zip(line,line[1:]):
+            if a[-1].endswith(':') and b[-1].startswith('[') and .8*pitch<b[0]-a[0]-a[2]<1.75*pitch:
+                s=s.replace(a[-1]+'  [',a[-1]+' [',1)
+        for literal in re.finditer(r'"([^"\\\n]{5,100})"',s):
+            payload=literal[1]
+            if ' ' not in payload or not re.search(r'[a-z][A-Z]|[0-9][A-Za-z]|[A-Za-z][0-9]',payload):
+                continue
+            start,end=literal.span(1)
+            patch=g.crop((pos(start),top-7,pos(end),top+round(pitch*1.9)))
+            data=io.BytesIO()
+            ImageOps.expand(patch,15,255).save(data,'PNG')
+            try:
+                value=subprocess.check_output(
+                    ['tesseract','stdin','stdout','--psm','7','-l','rus+eng'],
+                    input=data.getvalue(),timeout=4,env=dict(os.environ,OMP_THREAD_LIMIT='1')
+                ).decode().strip()
+            except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+                continue
+            if len(value)==len(payload) and re.fullmatch(r'[А-ЯЁа-яё]+(?: [А-ЯЁа-яё]+)+[!?.]?',value):
+                s=s[:start]+value+s[end:]
+        base[i]=pad+s
+
+
 def recognize_code(im, scale=2):
     if im.width*im.height>2000000 or im.height<100 or scale!=2:
         g=prepare(im,scale)
@@ -396,6 +462,7 @@ def recognize_code(im, scale=2):
                     a,b=s.find('"'),s.rfind('"')
                     if a>=0 and b>a and base[i].startswith(s[:a+1]) and base[i].endswith(s[b:]) and s.count('"') in (2,6):
                         base[i]=s
+    code_details(base,lines,g)
     return chr(10).join(base)
 
 if __name__ == '__main__':

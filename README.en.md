@@ -1,4 +1,4 @@
-# CodeSnap 0.5.1
+# CodeSnap 0.5.2
 
 Local code OCR for **GNOME Shell 50 on Wayland**. Select code in a video, screenshot or slide and paste the result into your editor. Experimental. [Русская документация](README.md)
 
@@ -25,7 +25,7 @@ Always verify the output before running it. Quotes, numbers, whitespace and oper
 
 Run `/usr/bin/python3 -m unittest -v` from the project directory. To try OCR without GNOME, run `/usr/bin/python3 engine.py example.png` with your own image. Report issues with a sanitized example, GNOME version and display scale.
 
-To upgrade from 0.5 to 0.5.1, run `bash update.sh` from the updated checkout. Roll back with `bash update.sh rollback` from the same directory.
+To upgrade from 0.5 to 0.5.2, run `bash update.sh` from the updated checkout. Roll back with `bash update.sh rollback` from the same directory.
 
 Run `bash uninstall.sh` to remove the extension. To update, uninstall, run `git pull --ff-only`, then repeat installation and activation.
 

@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 dir="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/codesnap@local"
 file="$dir/engine.py"
-backup="$PWD/engine.previous"
+backup="$PWD/engine.previous-0.5.2"
 [ -f "$dir/.codesnap-01" ] && [ -f "$file" ] || { echo 'CodeSnap не найден'; exit 1; }
 case "${1:-apply}" in
 apply)

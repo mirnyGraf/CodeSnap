@@ -62,3 +62,34 @@ class ProseTests(unittest.TestCase):
     def test_code_stays_on_code_path(self):
         from engine import russian_text
         self.assertIsNone(russian_text(None, "def count(items):\n    return len(items)"))
+
+class GlyphTests(unittest.TestCase):
+    def test_digits_stay_digits(self):
+        from engine import code_details
+        font = ImageFont.truetype("DejaVuSansMono.ttf", 42)
+        image = Image.new("L", (540, 70), 255)
+        ImageDraw.Draw(image).text((0, 0), "11m", 0, font=font, anchor="lt")
+        rows = [[(0,0,75,35,"11m"), (105,0,295,35,"sample_value")]]
+        base = ["11m sample_value"]
+        code_details(base, rows, image)
+        self.assertEqual(base, ["11m sample_value"])
+
+    def test_no_ink_no_replacement(self):
+        from engine import code_details
+        for token in ("Ulm", "11m", "Llm", "get_11m"):
+            base = [token]
+            code_details(base, [[(0,0,310,36,"sample_value")]], Image.new("L",(420,55),255))
+            self.assertEqual(base,[token])
+
+    def test_flag_and_right_foot(self):
+        from engine import code_details
+        image = Image.new("L", (380, 50), 255)
+        draw = ImageDraw.Draw(image)
+        for x in (0,25):
+            draw.rectangle((x+1, 0, x+13, 4), 0)
+            draw.rectangle((x+9, 0, x+13, 34), 0)
+            draw.rectangle((x+9, 30, x+21, 34), 0)
+        for token in ("Ulm", "11m", "Llm"):
+            base = [token+" sample_value"]
+            code_details(base, [[(0,0,75,35,token), (105,0,292,35,"sample_value")]], image)
+            self.assertEqual(base, ["llm sample_value"])

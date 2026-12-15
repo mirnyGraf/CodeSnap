@@ -8,3 +8,4 @@ engine.previous
 *.png
 *.jpg
 *.zip
+engine.previous-*
